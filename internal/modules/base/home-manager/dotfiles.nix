@@ -1,4 +1,9 @@
-{ lib, garuda-lib, ... }:
+{
+  lib,
+  garuda-lib,
+  osConfig,
+  ...
+}:
 with garuda-lib;
 {
   programs.git = {
@@ -70,21 +75,8 @@ with garuda-lib;
 
     starship = {
       enable = gDefault true;
-      settings = lib.mapAttrsRecursive (_: gDefault) (import ../starship-settings.nix);
+      settings = lib.mapAttrsRecursive (_: gDefault) osConfig.programs.starship.settings;
     };
-  };
-
-  nix = {
-    extraOptions = gDefault ''
-      warn-dirty = false
-    '';
-
-    settings.experimental-features = gDefault [
-      "nix-command"
-      "flakes"
-    ];
-
-    settings.max-jobs = gDefault "auto";
   };
 
   programs.dircolors.enable = gDefault true;

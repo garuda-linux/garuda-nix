@@ -3,6 +3,7 @@
   lib,
   garuda-lib,
   settings,
+  pkgs,
   ...
 }:
 with lib;

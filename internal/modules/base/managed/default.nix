@@ -23,6 +23,7 @@ in
         config
         lib
         garuda-lib
+        pkgs
         ;
     })
     (mkRenamedOptionModule [ "garuda" "subsystem" "config" ] [ "garuda" "managed" "config" ])
