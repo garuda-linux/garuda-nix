@@ -53,6 +53,9 @@ in
         device = "nodev";
       };
     };
+
+    boot.kernelPackages = gDefault pkgs.linuxPackages_latest;
+
     garuda.subsystem.imported-users.users = builtins.listToAttrs (
       map (x: {
         inherit (x) name;
