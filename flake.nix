@@ -89,6 +89,7 @@
               enable = true;
               package = self.formatter.${pkgs.stdenv.hostPlatform.system};
             };
+            ty.enable = true;
           };
         };
 

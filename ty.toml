@@ -1,0 +1,14 @@
+[environment]
+extra-paths = [
+  "packages/garuda-installer-lib",
+  "packages/garuda-update",
+  "packages/gns-management",
+]
+
+[analysis]
+replace-imports-with-any = [
+  "libcalamares",
+  "questionary",
+  "tree_sitter",
+  "tree_sitter_nix",
+]

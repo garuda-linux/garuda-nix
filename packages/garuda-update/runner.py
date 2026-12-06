@@ -12,6 +12,7 @@ import subprocess
 import sys
 import termios
 import threading
+from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,7 +26,7 @@ SEQUENCE_FILE = os.path.join(fixes.STATE_DIR, "intervention_sequence")
 SEQUENCE_RE = re.compile(r"^INTERVENTION_SEQUENCE=([0-9]+)$", re.MULTILINE)
 ANSI_RE = re.compile(rb"\x1b\[[0-9;?]*[a-zA-Z]")
 GIT_ID = ["-c", "user.name=garuda-update", "-c", "user.email=garuda-update@localhost"]
-QUIET = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+QUIET: dict[str, Any] = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 
 
 def step(msg):
