@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-bca1eb49.js";
+            window.path_to_searchindex_js = "../searchindex-54636667.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-729dcad2.js"></script>
@@ -187,7 +187,7 @@
 <pre><code class="language-sh">sudo pacman -S garuda-nix-subsystem # get the package
 garuda-nix-subsystem install        # trigger the installation process
 </code></pre>
-<p>The script will first install Nix, the package manager, and proceed by setting up the required subvolumes. After the process is finished, the subsystem may now be entered by rebooting and selecting the new <code>Garuda Nix Subsystem</code> entry in GRUB.</p>
+<p>The script will first install Nix, the package manager, and proceed by setting up the required subvolumes. After the process is finished, the subsystem may now be entered by rebooting and selecting the new <code>Garuda Linux Nix Subsystem</code> entry in GRUB. On systemd-boot installs, the kernel and initrd of the current generation are copied to <code>garuda-nix/</code> on the ESP, and the entry is <code>loader/entries/garuda-nix.conf</code>. GRUB is not used for the subsystem there. Updates from Garuda and every rebuild inside the subsystem (<code>switch</code> or <code>boot</code>) copy the new generation and update the entry.</p>
 <h2 id="updating"><a class="header" href="#updating">Updating</a></h2>
 <p>The system may be updated by running <code>sudo garuda-nix-subsystem update</code> from either Garuda or by running <code>garuda-update</code> on Garuda Nix Subsystem. This sources the latest tagged commit from our <a href="https://gitlab.com/garuda-linux/garuda-nix">Garuda Nix repo</a>, which also updates the flake’s inputs and therefore all package versions. See <a href="../updating.html">Updating</a> for what happens during an update.</p>
 
