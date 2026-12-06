@@ -42,7 +42,6 @@ in
 
     boot.initrd = {
       supportedFilesystems = [ "btrfs" ];
-      systemd.enable = true;
 
       systemd.services.rollback = lib.mkIf (!cfg.tmpfsRoot) {
         description = "Rollback btrfs root subvolume";
