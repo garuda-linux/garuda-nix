@@ -15,7 +15,7 @@ sudo pacman -S garuda-nix-subsystem # get the package
 garuda-nix-subsystem install        # trigger the installation process
 ```
 
-The script will first install Nix, the package manager, and proceed by setting up the required subvolumes. After the process is finished, the subsystem may now be entered by rebooting and selecting the new `Garuda Nix Subsystem` entry in GRUB.
+The script will first install Nix, the package manager, and proceed by setting up the required subvolumes. After the process is finished, the subsystem may now be entered by rebooting and selecting the new `Garuda Linux Nix Subsystem` entry in GRUB. On systemd-boot installs, the kernel and initrd of the current generation are copied to `garuda-nix/` on the ESP, and the entry is `loader/entries/garuda-nix.conf`. GRUB is not used for the subsystem there. Updates from Garuda and every rebuild inside the subsystem (`switch` or `boot`) copy the new generation and update the entry.
 
 ## Updating
 

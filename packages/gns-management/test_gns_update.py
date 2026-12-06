@@ -2,6 +2,7 @@
 import os
 import pwd
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -78,11 +79,97 @@ class TestCollectHost(unittest.TestCase):
                 gu, "shadow_hash", side_effect=lambda u: hashes.get(u, "")
             ),
             mock.patch.object(gu.subprocess, "check_output", side_effect=OSError),
+            mock.patch.object(gu.sdboot, "host_boot", return_value=None),
         ):
             host = gu.collect_host()
 
         self.assertEqual(host["users"][0]["fullname"], "Nico Garuda")
         self.assertEqual(host["hashed_root_password"], "$y$j9T$root")
+        self.assertNotIn("boot", host)
+
+    def test_systemd_boot_host_records_boot(self):
+        boot = {"loader": "systemd-boot", "uuid": "ABCD-1234"}
+
+        with (
+            mock.patch.object(gu.pwd, "getpwall", return_value=[]),
+            mock.patch.object(gu, "shadow_hash", return_value=""),
+            mock.patch.object(gu.subprocess, "check_output", side_effect=OSError),
+            mock.patch.object(gu.sdboot, "host_boot", return_value=boot),
+        ):
+            host = gu.collect_host()
+
+        self.assertEqual(host["boot"], boot)
+
+
+class TestBootEntry(unittest.TestCase):
+    def test_grub_host_unchanged(self):
+        with (
+            mock.patch.object(gu, "write_grub_entry") as grub,
+            mock.patch.object(gu.sdboot, "write_entry") as sd,
+        ):
+            gu.write_boot_entry(uses_sdboot=lambda: False, boot=lambda: "/efi")
+
+        grub.assert_called_once_with()
+        sd.assert_not_called()
+
+    def test_systemd_boot_host_skips_grub(self):
+        with (
+            mock.patch.object(gu, "write_grub_entry") as grub,
+            mock.patch.object(gu.sdboot, "write_entry") as sd,
+        ):
+            gu.write_boot_entry(uses_sdboot=lambda: True, boot=lambda: "/efi")
+
+        sd.assert_called_once_with("/efi")
+        grub.assert_not_called()
+
+
+HW_CONFIG = """{
+  boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "xhci_pci_prom21" "hid-generic" ];
+  boot.initrd.kernelModules = [ "dm-snapshot" ];
+  boot.kernelModules = [ "kvm-amd" "wl" ];
+}
+"""
+
+
+class TestKernelModules(unittest.TestCase):
+    def test_tree_modules(self):
+        with tempfile.TemporaryDirectory() as tree:
+            base = os.path.join(tree, "lib/modules/7.3.5")
+            os.makedirs(base)
+            with open(os.path.join(base, "modules.dep"), "w") as f:
+                f.write(
+                    "kernel/drivers/usb/host/xhci-pci.ko.xz: kernel/drivers/usb/host/xhci-hcd.ko.xz\n"
+                    "kernel/drivers/hid/hid-generic.ko.xz:\n"
+                    "updates/wl.ko:\n"
+                )
+            with open(os.path.join(base, "modules.builtin"), "w") as f:
+                f.write("kernel/drivers/nvme/host/nvme.ko\n")
+
+            self.assertEqual(
+                gu.tree_modules(tree), {"xhci_pci", "hid_generic", "wl", "nvme"}
+            )
+
+    def test_strip_missing_initrd_modules(self):
+        text, removed = gu.strip_missing_modules(
+            HW_CONFIG, {"nvme", "xhci_pci", "hid_generic"}
+        )
+
+        self.assertEqual(removed, ["xhci_pci_prom21", "dm-snapshot"])
+        self.assertIn(
+            'boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "hid-generic" ];',
+            text,
+        )
+        self.assertIn("boot.initrd.kernelModules = [ ];", text)
+        self.assertIn('boot.kernelModules = [ "kvm-amd" "wl" ];', text)
+
+    def test_strip_keeps_complete_config(self):
+        text, removed = gu.strip_missing_modules(
+            HW_CONFIG,
+            {"nvme", "xhci_pci", "xhci_pci_prom21", "hid_generic", "dm_snapshot"},
+        )
+
+        self.assertEqual(removed, [])
+        self.assertEqual(text, HW_CONFIG)
 
 
 class TestDefaultHostname(unittest.TestCase):

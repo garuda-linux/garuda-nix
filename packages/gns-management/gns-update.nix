@@ -32,7 +32,9 @@ python3.pkgs.buildPythonApplication {
     mkdir -p $out/bin
     cp gns_update.py $out/bin/gns-update
     chmod +x $out/bin/gns-update
+    install -Dm644 gns_sdboot.py $out/lib/gns-update/gns_sdboot.py
     wrapProgram $out/bin/gns-update \
+      --prefix PYTHONPATH : $out/lib/gns-update \
       --set GNS_INSTALLER_LIB ${garuda-installer-lib}/share/garuda-installer-lib \
       --set GNS_VERSION "${version}" \
       --set GNS_SELF "${toString self}" \

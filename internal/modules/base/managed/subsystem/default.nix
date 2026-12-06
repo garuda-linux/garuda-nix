@@ -10,6 +10,15 @@ with lib;
 with garuda-lib;
 let
   cfg = config.garuda.subsystem;
+
+  # Written by gns-update on the Garuda host, only when the host boots with systemd-boot
+  hostBoot = settings.boot or { };
+  hostUsesSystemdBoot = (hostBoot.loader or "") == "systemd-boot" && hostBoot ? uuid;
+
+  gns-sdboot = pkgs.writeScript "gns-sdboot" ''
+    #!${pkgs.python3.interpreter}
+    ${builtins.readFile ../../../../../packages/gns-management/gns_sdboot.py}
+  '';
 in
 {
   imports = [
@@ -52,6 +61,14 @@ in
     boot.loader = mkIf cfg.useGrub {
       grub = {
         device = "nodev";
+        # systemd-boot on the host can not read btrfs. Every switch or boot
+        # copies the new default generation ($1) onto the host's $BOOT.
+        # A failure only warns, the entry keeps the previous generation.
+        extraInstallCommands = mkIf hostUsesSystemdBoot ''
+          PATH=${makeBinPath [ pkgs.util-linux ]}:$PATH ${gns-sdboot} \
+            --uuid ${escapeShellArg hostBoot.uuid} --system "$1" \
+            || echo "warning: the Garuda Nix Subsystem systemd-boot entry was not updated" >&2
+        '';
       };
     };
 

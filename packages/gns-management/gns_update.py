@@ -6,6 +6,7 @@ import pwd
 import re
 import subprocess
 import sys
+from typing import Any
 
 
 def repo_path():
@@ -27,6 +28,7 @@ def repo_path():
 sys.path.insert(0, repo_path())
 import garuda_progress as gprog
 import garuda_subsystem as gs
+import gns_sdboot as sdboot
 
 GRUB_ENTRY = """#!/bin/sh
 exec tail -n +3 $0
@@ -76,7 +78,7 @@ def groups_of(user, gid):
 
 
 def collect_host():
-    host = {}
+    host: dict[str, Any] = {}
     users = []
 
     for entry in pwd.getpwall():
@@ -153,6 +155,12 @@ def collect_host():
     elif "garuda-nvidia-config" in installed:
         host.setdefault("hardware", {})["nvidia"] = "nvidia"
 
+    # Only on systemd-boot hosts, GRUB hosts keep the same garuda-managed.json
+    boot = sdboot.host_boot()
+
+    if boot:
+        host["boot"] = boot
+
     return host
 
 
@@ -218,12 +226,96 @@ def build_rebuild_cmd(mnt, hostname):
     ]
 
 
+INITRD_MODULES_RE = re.compile(
+    r"(boot\.initrd\.(?:availableKernelModules|kernelModules) = \[)([^\]]*)(\];)"
+)
+
+
+def module_name(path):
+    return os.path.basename(path).split(".ko")[0].replace("-", "_")
+
+
+def tree_modules(tree):
+    """Names of all loadable and built-in modules in a depmod'ed modules tree."""
+    names = set()
+    for version in os.listdir(os.path.join(tree, "lib/modules")):
+        base = os.path.join(tree, "lib/modules", version)
+        with open(os.path.join(base, "modules.dep")) as f:
+            names.update(module_name(line.split(":", 1)[0]) for line in f)
+        with open(os.path.join(base, "modules.builtin")) as f:
+            names.update(module_name(line.strip()) for line in f if line.strip())
+    return names
+
+
+def strip_missing_modules(text, available):
+    removed = []
+
+    def keep(match):
+        kept = []
+        for name in re.findall(r'"([^"]+)"', match.group(2)):
+            if name.replace("-", "_") in available:
+                kept.append(name)
+            else:
+                removed.append(name)
+        inner = "".join(f' "{n}"' for n in kept)
+        return f"{match.group(1)}{inner} {match.group(3)}"
+
+    return INITRD_MODULES_RE.sub(keep, text), removed
+
+
+def build_modules_tree(mnt, hostname):
+    return subprocess.run(
+        [
+            "nix",
+            "build",
+            "--no-link",
+            "--print-out-paths",
+            f"{nixos_dir(mnt)}#nixosConfigurations.{hostname}.config.system.modulesTree",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+def filter_hardware_modules(mnt, hostname):
+    """Drop initrd modules the subsystem kernel lacks, the hardware config comes from the host kernel."""
+    hw = os.path.join(nixos_dir(mnt), "hardware-configuration.nix")
+    with open(hw) as f:
+        text = f.read()
+    text, removed = strip_missing_modules(
+        text, tree_modules(build_modules_tree(mnt, hostname))
+    )
+    if not removed:
+        return
+    for name in removed:
+        print(
+            f"warning: removed {name} from hardware-configuration.nix, "
+            "the subsystem kernel does not ship it",
+            file=sys.stderr,
+        )
+    with open(hw, "w") as f:
+        f.write(text)
+    gs.git_commit(
+        nixos_dir(mnt), "Remove kernel modules missing from the subsystem kernel"
+    )
+
+
 def write_grub_entry():
     with open("/etc/grub.d/25-garudanix", "w") as f:
         f.write(GRUB_ENTRY)
 
     os.chmod("/etc/grub.d/25-garudanix", 0o755)
     gs.run(["/usr/bin/update-grub"])
+
+
+def write_boot_entry(uses_sdboot=sdboot.uses_systemd_boot, boot=sdboot.boot_path):
+    if not uses_sdboot():
+        write_grub_entry()
+        return
+
+    gs.step("Writing Garuda Nix Subsystem systemd-boot entry")
+    sdboot.write_entry(boot())
 
 
 def main(argv=None):
@@ -317,6 +409,14 @@ def main(argv=None):
         print(e.stderr, end="", file=sys.stderr)
         return e.returncode
 
+    gs.step("Checking kernel modules")
+    try:
+        filter_hardware_modules(mnt, hostname)
+    except subprocess.CalledProcessError as e:
+        print(e.stdout, end="")
+        print(e.stderr, end="", file=sys.stderr)
+        return e.returncode
+
     if from_host:
         rc = gprog.run(build_install_cmd(mnt, hostname))
     elif not installing:
@@ -336,7 +436,11 @@ def main(argv=None):
             gs.step("Unmounting Garuda Nix Subsystem subvolumes")
             gs.unmount_subsystem(mnt, remove=True)
 
-        write_grub_entry()
+        try:
+            write_boot_entry()
+        except sdboot.SdbootError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
 
     return 0
 
