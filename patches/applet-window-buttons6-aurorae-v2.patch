@@ -1,0 +1,30 @@
+From b87c677104d2130352f0563926e12101d97f6f2e Mon Sep 17 00:00:00 2001
+From: Nico <nico@d3sox.me>
+Date: Fri, 20 Feb 2026 07:36:46 +0100
+Subject: [PATCH 3/3] fix: load aurorae v2 themes
+
+---
+ libappletdecoration/decorationsmodel.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/libappletdecoration/decorationsmodel.cpp b/libappletdecoration/decorationsmodel.cpp
+index 20c1797..626da15 100644
+--- a/libappletdecoration/decorationsmodel.cpp
++++ b/libappletdecoration/decorationsmodel.cpp
+@@ -28,6 +28,7 @@ Q_LOGGING_CATEGORY(decorations_model, "DecorationsModel");
+ static const QString s_defaultPlugin = QStringLiteral("org.kde.breeze");
+ static const QString s_defaultTheme;
+ static const QString s_auroraePlugin = QStringLiteral("org.kde.kwin.aurorae");
++static const QString s_auroraePluginV2 = QStringLiteral("org.kde.kwin.aurorae.v2");
+ static const QString s_auroraeSvgTheme = QStringLiteral("__aurorae__svg__");
+ 
+ static const QString s_kwinrc = QStringLiteral("kwinrc");
+@@ -178,7 +179,7 @@ void DecorationsModel::init()
+                 data.themeName = t.themeName();
+                 data.visibleName = t.visibleName();
+ 
+-                if (data.pluginName == s_auroraePlugin && data.themeName.startsWith(s_auroraeSvgTheme))
++                if ((data.pluginName == s_auroraePlugin || data.pluginName == s_auroraePluginV2) && data.themeName.startsWith(s_auroraeSvgTheme))
+                     data.isAuroraeTheme = true;
+ 
+                 qCInfo(decorations_model) << "Adding theme" << data.visibleName << "from" << data.pluginName;
