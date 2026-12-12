@@ -8,7 +8,7 @@ before_script:
 
 variables:
   GIT_AUTHOR_EMAIL: ci@garudalinux.org
-  GIT_AUTHOR_NAME: Gitlab CI
+  GIT_AUTHOR_NAME: Garuda Linux CI
   GIT_STRATEGY: clone
 
 update:
