@@ -6,13 +6,14 @@
   gns-update,
   makeWrapper,
   python3,
+  tree-sitter-grammars,
 }:
 let
   version = toString garuda-lib.garuda-lib.version;
 
   python = python3.withPackages (ps: [
     ps.tree-sitter
-    ps.tree-sitter-grammars.tree-sitter-nix
+    (ps.callPackage ./tree-sitter-nix.nix { grammar = tree-sitter-grammars.tree-sitter-nix; })
   ]);
   tools = with all-packages; [
     btrfs-progs

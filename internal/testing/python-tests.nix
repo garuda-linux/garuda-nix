@@ -16,7 +16,9 @@ let
 
   python = pkgs.python3.withPackages (ps: [
     ps.tree-sitter
-    ps.tree-sitter-grammars.tree-sitter-nix
+    (ps.callPackage ../../packages/garuda-update/tree-sitter-nix.nix {
+      grammar = pkgs.tree-sitter-grammars.tree-sitter-nix;
+    })
   ]);
 
   unittest =
