@@ -84,7 +84,7 @@
           src = ./.;
           package = pkgs.prek;
           hooks = {
-            commitizen.enable = true;
+            convco.enable = true;
             treefmt = {
               enable = true;
               package = self.formatter.${pkgs.stdenv.hostPlatform.system};
